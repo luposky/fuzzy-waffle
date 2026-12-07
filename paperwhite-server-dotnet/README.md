@@ -25,46 +25,23 @@ Get-Content .\access.log -Tail 10 -Wait
 Ogni riga riporta data e ora di Roma, IP, metodo, percorso ed esito. Il log viene scritto anche nel terminale. Le richieste di prova sono in `Paperwhite.TestServer.http`. In ambiente Development la descrizione OpenAPI è disponibile in `/openapi/v1.json`.
 
 
-## Distribuzione con Docker e Portainer
+## Deploy da Git con Portainer
 
-Gli stack sono per un host Linux con Docker Standalone. Il server richiede accesso HTTPS in uscita a `api.open-meteo.com` e `air-quality-api.open-meteo.com`. Il Kindle deve poter raggiungere la porta pubblicata sulla LAN.
+Lo stack usa Docker Standalone sullo stesso host Linux di Portainer. Con la configurazione predefinita di Docker, la porta viene pubblicata su tutte le interfacce di rete dell'host. Il Kindle deve poter raggiungere la porta sulla LAN. Il server richiede accesso HTTPS in uscita a `api.open-meteo.com` e `air-quality-api.open-meteo.com`.
 
 | Variabile dello stack | Valore |
 |---|---|
-| `LAN_IP` | Obbligatoria. Indirizzo IPv4 LAN dell'host Docker. |
 | `PAPERWHITE_PORT` | Porta pubblicata sull'host. Valore predefinito `8765`. |
 | `Weather__City`, `Weather__Latitude`, `Weather__Longitude` | Facoltative. Impostale insieme per cambiare località. Usa il punto decimale per le coordinate. |
-
-### Portainer da Git sullo stesso host Docker
 
 Pubblica i file sul ramo che userà Portainer. Nell'ambiente Docker Standalone locale apri **Stacks → Add stack → Repository**.
 
 1. Assegna allo stack il nome `paperwhite`.
 2. Inserisci l'URL HTTPS del repository e il riferimento del ramo, ad esempio `refs/heads/main`. Per un repository privato configura credenziali con accesso in lettura.
-3. In **Compose path** inserisci `compose.git.yaml`. Il file è nella radice del repository e usa `paperwhite-server-dotnet` come contesto di build.
-4. In **Environment variables** aggiungi `LAN_IP` e le eventuali variabili facoltative, poi seleziona **Deploy the stack**.
+3. In **Compose path** inserisci `compose.git.yaml`. Il [file Compose](../compose.git.yaml) è nella radice del repository e usa `paperwhite-server-dotnet` come contesto di build.
+4. Seleziona **Deploy the stack**. Se vuoi personalizzare porta o località, imposta prima le variabili facoltative in **Environment variables**.
 
 Per aggiornare, fai push sul ramo configurato e ridistribuisci lo stack da Git.
-
-Lo stesso stack si può avviare dalla radice di un clone sull'host Docker con Compose v2. Sostituisci l'IP di esempio con quello dell'host.
-
-```sh
-export LAN_IP=192.168.188.197
-docker compose -p paperwhite -f compose.git.yaml config -q
-docker compose -p paperwhite -f compose.git.yaml up -d --build
-```
-
-### Portainer con immagine precompilata
-
-Usa questo percorso per un ambiente Docker remoto gestito da Portainer. [Limitazione delle build remote di Portainer](https://docs.portainer.io/faqs/known-issues/docker-compose-files-including-build-steps-fail)
-
-Clona il repository sull'host Docker di destinazione e, dalla radice del clone, costruisci l'immagine.
-
-```sh
-docker build -t paperwhite-weather:1.0 ./paperwhite-server-dotnet
-```
-
-In Portainer, su quello stesso ambiente Docker, apri **Stacks → Add stack**, usa il nome `paperwhite` e carica `paperwhite-server-dotnet/compose.yaml` con **Upload** o incollalo nel **Web editor**. Imposta `LAN_IP` in **Environment variables** e seleziona **Deploy the stack**. Per aggiornare l'app, costruisci l'immagine con un nuovo tag, imposta `PAPERWHITE_IMAGE` (es. `paperwhite-weather:1.1`) e seleziona **Update the stack**.
 
 ### Verifica e log
 

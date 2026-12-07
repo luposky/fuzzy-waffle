@@ -5,7 +5,7 @@ services:
     pull_policy: build
     restart: unless-stopped
     ports:
-      - "${LAN_IP:?Impostare LAN_IP con l'indirizzo IPv4 del server}:${PAPERWHITE_PORT:-8765}:8765"
+      - "${PAPERWHITE_PORT:-8765}:8765"
     environment:
       - Weather__City
       - Weather__Latitude
