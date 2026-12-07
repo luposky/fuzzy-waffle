@@ -1,0 +1,18 @@
+services:
+  paperwhite:
+    build:
+      context: ./paperwhite-server-dotnet
+    pull_policy: build
+    restart: unless-stopped
+    ports:
+      - "${LAN_IP:?Impostare LAN_IP con l'indirizzo IPv4 del server}:${PAPERWHITE_PORT:-8765}:8765"
+    environment:
+      - Weather__City
+      - Weather__Latitude
+      - Weather__Longitude
+    volumes:
+      - access_logs:/var/log/paperwhite
+
+volumes:
+  access_logs:
+

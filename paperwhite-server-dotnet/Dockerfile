@@ -7,7 +7,7 @@ RUN dotnet publish --configuration Release --no-restore --output /out -p:UseAppH
 
 FROM mcr.microsoft.com/dotnet/aspnet:11.0-resolute
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libfontconfig1 fonts-dejavu-core libgl1 tzdata \
+    curl libfontconfig1 fonts-dejavu-core libgl1 tzdata \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /out/ ./
@@ -16,4 +16,6 @@ RUN install -d -o app -g app /var/log/paperwhite \
     && ln -s /var/log/paperwhite/access.log /app/access.log
 USER app
 EXPOSE 8765
+HEALTHCHECK --interval=1m --timeout=5s --start-period=15s \
+    CMD ["curl", "--fail", "--silent", "--show-error", "--output", "/dev/null", "http://127.0.0.1:8765/health"]
 ENTRYPOINT ["dotnet", "Paperwhite.TestServer.dll", "0.0.0.0"]

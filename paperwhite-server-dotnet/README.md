@@ -14,7 +14,7 @@ Il Kindle può continuare a usare `SERVER_URL="http://192.168.188.197:8765"`. Pe
 | `/dashboard/portrait.png` | Schermata verticale con data e ora di Roma |
 | `/dashboard/landscape.png` | Schermata orizzontale con data e ora di Roma, ruotata per il framebuffer del Kindle |
 
-Entrambe le PNG sono in scala di grigi a 8 bit e misurano 1072 × 1448. Il timestamp viene generato per ogni richiesta. Il server disegna su una tela bianca le condizioni attuali e cinque giorni di previsioni Open-Meteo, con temperature in °C e probabilità di precipitazioni. Configura città e coordinate in `appsettings.json` e riavvia il server. La località iniziale è Roma. La cache è condivisa tra gli orientamenti per 15 minuti. Se il provider è irraggiungibile il server mostra gli ultimi dati disponibili oppure una schermata di attesa, e riprova alla prima richiesta dopo un minuto.
+Entrambe le PNG sono in scala di grigi a 8 bit e misurano 1072 × 1448. Il timestamp viene generato per ogni richiesta. Il server disegna su una tela bianca le condizioni attuali e cinque giorni di previsioni Open-Meteo, con temperature in °C e probabilità di precipitazioni. Configura città e coordinate in `appsettings.json` e riavvia il server. La località iniziale è Ferrara. La cache è condivisa tra gli orientamenti per 15 minuti. Se il provider è irraggiungibile il server mostra gli ultimi dati disponibili oppure una schermata di attesa, e riprova alla prima richiesta dopo un minuto.
 
 Per seguire gli accessi, dalla cartella del progetto esegui:
 
@@ -25,42 +25,54 @@ Get-Content .\access.log -Tail 10 -Wait
 Ogni riga riporta data e ora di Roma, IP, metodo, percorso ed esito. Il log viene scritto anche nel terminale. Le richieste di prova sono in `Paperwhite.TestServer.http`. In ambiente Development la descrizione OpenAPI è disponibile in `/openapi/v1.json`.
 
 
-## Distribuzione su Debian con Docker e Portainer
+## Distribuzione con Docker e Portainer
 
-### Deploy diretto da Git
+Gli stack sono per un host Linux con Docker Standalone. Il server richiede accesso HTTPS in uscita a `api.open-meteo.com` e `air-quality-api.open-meteo.com`. Il Kindle deve poter raggiungere la porta pubblicata sulla LAN.
 
-Pubblica la cartella del progetto nel repository Git accessibile a Portainer, includendo i sorgenti, il Dockerfile, `.dockerignore`, `appsettings.json` e `compose.git.yaml`. Quest'ultimo usa la directory del progetto come contesto di build e richiede a Compose di ricostruire l'immagine a ogni deploy, riusando la cache Docker.
+| Variabile dello stack | Valore |
+|---|---|
+| `LAN_IP` | Obbligatoria. Indirizzo IPv4 LAN dell'host Docker. |
+| `PAPERWHITE_PORT` | Porta pubblicata sull'host. Valore predefinito `8765`. |
+| `Weather__City`, `Weather__Latitude`, `Weather__Longitude` | Facoltative. Impostale insieme per cambiare località. Usa il punto decimale per le coordinate. |
 
-In **Docker Standalone → Stacks → Add stack → Repository** scegli il nome `paperwhite`, inserisci l'URL HTTPS del repository e il ramo (ad esempio `refs/heads/main`). Per un repository privato configura credenziali con accesso in lettura. In **Compose path** indica `compose.git.yaml` se la cartella del progetto è la radice del repository, oppure `paperwhite-test-server-dotnet/compose.git.yaml` se si trova in quella sottocartella. Aggiungi `LAN_IP` con l'IPv4 LAN del server Debian e premi **Deploy the stack**.
+### Portainer da Git sullo stesso host Docker
 
-Verifica `http://IP_DEBIAN:8765/health` e `http://IP_DEBIAN:8765/dashboard/portrait.png`. Per aggiornare, fai push delle modifiche sul ramo configurato e ridistribuisci lo stack da Git. Puoi attivare gli aggiornamenti GitOps se disponibili nella tua versione di Portainer. Se hai già avviato lo stack manuale, pianifica il passaggio liberando la porta 8765 e conserva il volume dei log.
+Pubblica i file sul ramo che userà Portainer. Nell'ambiente Docker Standalone locale apri **Stacks → Add stack → Repository**.
 
-### Deploy con immagine costruita a mano
+1. Assegna allo stack il nome `paperwhite`.
+2. Inserisci l'URL HTTPS del repository e il riferimento del ramo, ad esempio `refs/heads/main`. Per un repository privato configura credenziali con accesso in lettura.
+3. In **Compose path** inserisci `compose.git.yaml`. Il file è nella radice del repository e usa `paperwhite-server-dotnet` come contesto di build.
+4. In **Environment variables** aggiungi `LAN_IP` e le eventuali variabili facoltative, poi seleziona **Deploy the stack**.
 
-Sul PC copia il pacchetto sorgente via SSH, sostituendo `utente` e `IP_DEBIAN` con i dati del server.
+Per aggiornare, fai push sul ramo configurato e ridistribuisci lo stack da Git.
 
-```powershell
-scp D:\reposGenerici\kindle\paperwhite-docker.tar.gz utente@IP_DEBIAN:
-```
-
-Nella sessione SSH sul server Debian, con un utente abilitato a Docker:
+Lo stesso stack si può avviare dalla radice di un clone sull'host Docker con Compose v2. Sostituisci l'IP di esempio con quello dell'host.
 
 ```sh
-mkdir -p ~/paperwhite-weather
-tar -xzf ~/paperwhite-docker.tar.gz -C ~/paperwhite-weather
-cd ~/paperwhite-weather
-docker build -t paperwhite-weather:1.0 .
+export LAN_IP=192.168.188.197
+docker compose -p paperwhite -f compose.git.yaml config -q
+docker compose -p paperwhite -f compose.git.yaml up -d --build
 ```
 
-La build include la configurazione di Ferrara. Per un'altra località puoi impostare `Weather__City`, `Weather__Latitude` e `Weather__Longitude` nella sezione `environment` del servizio Compose. Le coordinate usano il punto decimale. Il server richiede accesso HTTPS in uscita a `api.open-meteo.com` e `air-quality-api.open-meteo.com`.
+### Portainer con immagine precompilata
 
-In Portainer scegli l'ambiente Docker Standalone dello stesso server, poi **Stacks → Add stack**. Assegna il nome `paperwhite` e carica `compose.yaml` tramite **Upload**, oppure incollalo nel **Web editor**. In **Environment variables** aggiungi `LAN_IP` con l'IPv4 LAN di Debian e premi **Deploy the stack**. La porta 8765 deve essere libera su quell'indirizzo e raggiungibile dalla rete Wi-Fi del Kindle. Il volume nominato conserva `access.log` quando ricrei il container. Le stesse richieste compaiono anche in **Containers → paperwhite → Logs**.
+Usa questo percorso per un ambiente Docker remoto gestito da Portainer. [Limitazione delle build remote di Portainer](https://docs.portainer.io/faqs/known-issues/docker-compose-files-including-build-steps-fail)
 
-Da un altro dispositivo sulla LAN apri `http://IP_DEBIAN:8765/health` e verifica `{"service":"paperwhite-weather"}`. Apri anche `http://IP_DEBIAN:8765/dashboard/portrait.png` per controllare il rendering Linux e i dati meteo. Nel file `/mnt/us/paperwhite/config` del Kindle imposta `SERVER_URL="http://IP_DEBIAN:8765"` e riavvia la dashboard. Il successivo GET alla PNG nel log conferma la connessione.
+Clona il repository sull'host Docker di destinazione e, dalla radice del clone, costruisci l'immagine.
+
+```sh
+docker build -t paperwhite-weather:1.0 ./paperwhite-server-dotnet
+```
+
+In Portainer, su quello stesso ambiente Docker, apri **Stacks → Add stack**, usa il nome `paperwhite` e carica `paperwhite-server-dotnet/compose.yaml` con **Upload** o incollalo nel **Web editor**. Imposta `LAN_IP` in **Environment variables** e seleziona **Deploy the stack**. Per aggiornare l'app, costruisci l'immagine con un nuovo tag, imposta `PAPERWHITE_IMAGE` (es. `paperwhite-weather:1.1`) e seleziona **Update the stack**.
+
+### Verifica e log
+
+Controlla in Portainer che il container risulti **healthy**. Da un dispositivo sulla LAN apri `http://IP_HOST:8765/health` e verifica che risponda con `{"service":"paperwhite-weather"}`. Apri anche `http://IP_HOST:8765/dashboard/portrait.png` per verificare il rendering e i dati meteo. Nel file `/mnt/us/paperwhite/config` del Kindle imposta `SERVER_URL="http://IP_HOST:8765"` e riavvia la dashboard. Usa la porta pubblicata se hai modificato `PAPERWHITE_PORT`.
+
+Il volume `access_logs` conserva `access.log` quando ricrei il container. Mantieni lo stesso nome dello stack e conserva il volume durante gli aggiornamenti. Le richieste compaiono anche nella scheda **Logs** del container in Portainer.
 
 ### Nome locale con Nginx Proxy Manager (facoltativo)
 
 Crea nel DNS locale un record A, per esempio `meteo.home.arpa`, verso l'IP LAN di Nginx Proxy Manager. In **Hosts → Proxy Hosts → Add Proxy Host** usa quel nome, schema `http`, **Forward Hostname/IP** uguale all'IP LAN di Debian e **Forward Port** `8765`. Lascia **Cache Assets** disattivato per le PNG dinamiche. Per questo nome locale con il Kindle mantieni HTTP e lascia **Force SSL** disattivato. Prova `http://meteo.home.arpa/health`, poi usa `SERVER_URL="http://meteo.home.arpa"`. Con il proxy, nel log dell'app compare l'IP del proxy; con l'accesso diretto puoi distinguere l'IP del Kindle.
-
-Per aggiornare l'app, costruisci la nuova immagine con un tag successivo, cambia `image` nello stack e seleziona **Update the stack**. Mantieni lo stesso nome dello stack e del volume per conservare i log.
 
