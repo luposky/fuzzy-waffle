@@ -1,0 +1,19 @@
+@baseUrl = http://127.0.0.1:8765
+
+### Identità del servizio
+GET {{baseUrl}}/health
+
+### Schermata verticale
+GET {{baseUrl}}/dashboard/portrait.png
+
+### Schermata orizzontale
+GET {{baseUrl}}/dashboard/landscape.png
+
+### Metadati della PNG senza corpo
+HEAD {{baseUrl}}/dashboard/portrait.png
+
+### Percorso sconosciuto
+GET {{baseUrl}}/dashboard/missing.png
+
+### Metodo non consentito
+POST {{baseUrl}}/health

@@ -1,0 +1,13 @@
+**
+!Dockerfile
+!Paperwhite.TestServer.csproj
+!Program.cs
+!appsettings.json
+!Endpoints/
+!Endpoints/*.cs
+!Middleware/
+!Middleware/*.cs
+!Rendering/
+!Rendering/*.cs
+!Weather/
+!Weather/*.cs

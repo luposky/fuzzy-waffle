@@ -1,0 +1,12 @@
+services:
+  paperwhite:
+    image: paperwhite-weather:1.0
+    pull_policy: never
+    restart: unless-stopped
+    ports:
+      - "${LAN_IP:?Impostare LAN_IP con indirizzo LAN del server Debian}:8765:8765"
+    volumes:
+      - access_logs:/var/log/paperwhite
+
+volumes:
+  access_logs:
