@@ -77,8 +77,6 @@ internal sealed class DashboardRenderer(WeatherService weather, AirQualityServic
         Rule(height - 100);
         Text("Open-Meteo · CAMS ENSEMBLE", 42, height - 46, 32, maxWidth: width * .42f - 65);
         Text($"Render server · {timestamp}", width * .42f, height - 46, 32);
-        // La differenza con il bianco inverte tutti i livelli di grigio.
-        canvas.DrawColor(SKColors.White, SKBlendMode.Difference);
         canvas.Flush();
         using var png = bitmap.Encode(SKEncodedImageFormat.Png, 100);
         return png.ToArray();

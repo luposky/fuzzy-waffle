@@ -14,7 +14,7 @@ Il Kindle può continuare a usare `SERVER_URL="http://192.168.188.197:8765"`. Pe
 | `/dashboard/portrait.png` | Schermata verticale con data e ora di Roma |
 | `/dashboard/landscape.png` | Schermata orizzontale con data e ora di Roma, ruotata per il framebuffer del Kindle |
 
-Entrambe le PNG sono in scala di grigi a 8 bit e misurano 1072 × 1448. Prima di generare la PNG, il server inverte i livelli di grigio per ottenere testo e icone chiari su sfondo nero. Il timestamp viene generato per ogni richiesta. La schermata mostra le condizioni attuali e cinque giorni di previsioni Open-Meteo, con temperature in °C e probabilità di precipitazioni. Configura città e coordinate in `appsettings.json` e riavvia il server. La località iniziale è Ferrara. La cache è condivisa tra gli orientamenti per 15 minuti. Se il provider è irraggiungibile il server mostra gli ultimi dati disponibili oppure una schermata di attesa, e riprova alla prima richiesta dopo un minuto.
+Entrambe le PNG hanno sfondo bianco e testo nero, sono in scala di grigi a 8 bit e misurano 1072 × 1448. Il timestamp viene generato per ogni richiesta. La schermata mostra le condizioni attuali e cinque giorni di previsioni Open-Meteo, con temperature in °C e probabilità di precipitazioni. Configura città e coordinate in `appsettings.json` e riavvia il server. La località iniziale è Ferrara. La cache è condivisa tra gli orientamenti per 15 minuti. Se il provider è irraggiungibile il server mostra gli ultimi dati disponibili oppure una schermata di attesa, e riprova alla prima richiesta dopo un minuto.
 
 Per seguire gli accessi, dalla cartella del progetto esegui:
 
