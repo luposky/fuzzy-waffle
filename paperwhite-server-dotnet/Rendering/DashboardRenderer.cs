@@ -45,11 +45,13 @@ internal sealed class DashboardRenderer(WeatherService weather, AirQualityServic
         {
             var localNow = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, forecast.TimeZone).DateTime;
             var today = forecast.Days.Find(day => day.Date == DateOnly.FromDateTime(localNow));
-            SunArc.Draw(canvas, new SKRect(width * .58f, 142, width - 42, 282), today, localNow, face);
+            var sunBox = new SKRect(width * .58f, 142, width - 42, 415);
+            SunArc.Draw(canvas, sunBox, today, localNow, face);
             WeatherIcon.Draw(canvas, forecast.Code, 42, 139, 210, forecast.IsNight);
             Text(Temperature(forecast.Temperature), 278, 265, 126, true);
-            Text(Condition(forecast.Code), 278, 330, 48);
-            Text((stale ? "Ultimi dati disponibili" : "Dati locali") + " · " + forecast.Time, 42, 395, 32);
+            Text(Condition(forecast.Code), 278, 330, 48, maxWidth: sunBox.Left - 278 - 20);
+            Text((stale ? "Ultimi dati disponibili" : "Dati locali") + " · " + forecast.Time,
+                42, 395, 32, maxWidth: sunBox.Left - 42 - 20);
             float top = landscape ? 480 : 540;
             float conditionX = width * .22f;
             float rangeX = width * .52f;
